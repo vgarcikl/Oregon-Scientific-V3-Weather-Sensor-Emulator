@@ -833,8 +833,6 @@ void setup() {
     pinMode(RF433_TX_PIN, OUTPUT);
     pinMode(RF433_VCC, OUTPUT);
     pinMode(LED_PIN, OUTPUT);
-    pinMode(4, OUTPUT);
-    digitalWrite(4, LOW);
     pinMode(SHT21_VCC, OUTPUT);
 
     #ifdef REGUISTRO_SERIAL
