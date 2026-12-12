@@ -73,7 +73,7 @@ static int mod_program = 1;
         //Modifica la duración de los periodos de HIGH, LOW de la codificación de manchester.
         //Es útil si el oscilador utilizado no está calibrado o requiere un pequeño ajuste para que el receptor original lo reciba
         #define V3_PULSE_LENGHT_US 488.5  // El receptor original suele aceptar valores entre 487,7 y 489 µs. (Modificar hasta que el receptor capte el sensor).
-        #define V3_PULSE_LENGHT_US 20 //Modifica la longitud de los pulsos HIGH, LOW (Puede ser prescindible). Intenta emular el comportamiento visto en un oscilador de un sensor original.
+        #define V3_PULSE_PLUS 20 //Modifica la longitud de los pulsos HIGH, LOW (Puede ser prescindible). Intenta emular el comportamiento visto en un oscilador de un sensor original.
     #endif
 
 // Variables de emulación del sensor
