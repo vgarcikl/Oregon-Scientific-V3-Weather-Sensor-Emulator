@@ -369,6 +369,10 @@ uint8_t *payload_thgn801(uint8_t rcode, uint8_t pair_mode, uint8_t battery_low, 
 
     // 20..21 encodes relative humidity
     uint8_t h = (uint8_t)round(hum);
+    //Limita la humedad a 99
+    if (h > 99){
+        h = 99;
+    }
     payload[9] |= (h % 10) & 0x0F; // 0-100%
     payload[10] = ((h / 10) % 10) << 4;
     // 22 Es usado para indicar la tendencia de la humedad
