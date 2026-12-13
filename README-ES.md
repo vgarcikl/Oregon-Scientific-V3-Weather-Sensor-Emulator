@@ -91,11 +91,11 @@ Este apartado se centra en los conceptos básicos y las variables principales qu
 
 Este programa está preparado para que **cualquiera de las estaciones receptoras Oregon V3 reciban los sensores.** Las que se han usado para testear el programa son las siguientes:
 
-- **Oregon Scientify WMR86**
-- **Oregon Scientify WMR88**
-- **Oregon Scientify WMR89N**
-- **Oregon Scientify WMR180**
-- **Oregon Scientify WMR200**
+- **Oregon Scientific WMR86**
+- **Oregon Scientific WMR88**
+- **Oregon Scientific WMR89N**
+- **Oregon Scientific WMR180**
+- **Oregon Scientific WMR200**
 
 ### Conceptos clave
 
