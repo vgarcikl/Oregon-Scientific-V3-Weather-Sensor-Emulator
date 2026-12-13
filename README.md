@@ -93,9 +93,9 @@ This program is designed so that **any Oregon V3 receiver station can receive th
 
 - **Oregon Scientific WMR86**
 - **Oregon Scientific WMR88**
-- **Oregon Scientify WMR89N**
+- **Oregon Scientific WMR89N**
 - **Oregon Scientific WMR180**
-- **Oregon Scientify WMR200**
+- **Oregon Scientific WMR200**
 
 ### Key concepts
 
