@@ -89,11 +89,13 @@ Con este hardware, existen dos tipos de configuraciones que se pueden realizar:
 
 Este apartado se centra en los conceptos básicos y las variables principales que intervienen en la recepción de los sensores Oregon Scientific V3. Se ofrece una visión de cómo se capta la señal y de los parámetros necesarios para establecer la comunicación, sin entrar en detalle en aspectos como la codificación de los datos, el cálculo del *checksum* o la estructura interna de las tramas.
 
-Este programa está preparado para que **cualquiera de las estaciones receptoras Oregon V3 reciban los sensores.** Las que he usado para testear el programa son las siguientes:
+Este programa está preparado para que **cualquiera de las estaciones receptoras Oregon V3 reciban los sensores.** Las que se han usado para testear el programa son las siguientes:
 
 - **Oregon Scientify WMR86**
 - **Oregon Scientify WMR88**
+- **Oregon Scientify WMR89N**
 - **Oregon Scientify WMR180**
+- **Oregon Scientify WMR200**
 
 ### Conceptos clave
 
