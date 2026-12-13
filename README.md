@@ -89,11 +89,13 @@ With this hardware, two configurations are possible:
 
 This section covers the basic concepts and main variables involved in how Oregon Scientific V3 sensors are received. It gives an overview of how the signal is picked up and of the parameters needed to establish communication, without going into details such as data encoding, checksum calculation or the internal structure of the frames.
 
-This program is designed so that **any Oregon V3 receiver station can receive the sensors.** The ones I have used to test the program are:
+This program is designed so that **any Oregon V3 receiver station can receive the sensors.** The ones that have been tested are:
 
 - **Oregon Scientific WMR86**
 - **Oregon Scientific WMR88**
+- **Oregon Scientify WMR89N**
 - **Oregon Scientific WMR180**
+- **Oregon Scientify WMR200**
 
 ### Key concepts
 
