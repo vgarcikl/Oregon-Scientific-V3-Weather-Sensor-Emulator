@@ -98,6 +98,9 @@ static int check_voltaje_batery = 1;
 // Valor del sensor UV index
     uint8_t uvi = 0; //0-15
 
+// Limitador de uvi (evita valores fuera de rango del protocolo Oregon V3)
+    #define ENABLE_OREGON_V3_CLAMP // Comenta para deshabilitar el limitador
+
 // Estado de la batería del sensor (Default)
     uint8_t battery_status = 0 ;// 0 OK, 1 LOW
     float battery_voltaje = 0;
@@ -258,7 +261,7 @@ void manchester_encode_v3(uint8_t txByte){
 }
 
 // returns payload for UVN800 outdoor UVI sensor (12 bytes)
- uint8_t *payload_uvn800(uint8_t rcode, uint8_t pair_mode, uint8_t battery_low, float uvi) {
+ uint8_t *payload_uvn800(uint8_t rcode, uint8_t pair_mode, uint8_t battery_low, uint8_t uvi) {
      static uint8_t payload[V3_TX_BYTES];
      uint8_t t_pair_nibble;
      uint8_t pair_battery_nibble;
@@ -297,8 +300,7 @@ void manchester_encode_v3(uint8_t txByte){
      payload[7] = V3_nibble15;
     
      // UVIndex a enviar
-     uint8_t tuvi = (uint8_t)uvi; // Convierte de float a uint8
-     payload[7] |= (tuvi & 0x0F);  // UVI (max. 15)
+     payload[7] |= (uvi & 0x0F);  // UVI (max. 15)
      
      // Use of byte 8 and 9 unknown, my UVN800 sets byte 9 to 0x00
      payload[9] = 0x00;
@@ -369,6 +371,20 @@ float readVcc() {
 
   float mv = 1125300.0f / raw;  // 1.1 V * 1023 * 1000
   return (mv / 1000.0f);
+}
+// --------------------------------------------------------
+// Función para la limitación el valor UVI (Evita valores fuera de rango del protocolo Oregon V3)
+// --------------------------------------------------------
+void oregon_v3_clamp(uint8_t &uvi)
+{
+    #ifdef ENABLE_OREGON_V3_CLAMP
+        // Clamp UVI value to 0-15 range
+        if (uvi < 0) {
+            uvi = 0;
+        } else if (uvi > 15) {
+            uvi = 15;
+        }
+    #endif
 }
 
 // ------------------------------------------------
@@ -652,6 +668,12 @@ void loop() {
         }
 
         //En caso de modificar el programa para añadir una funcionalidad real, este es buen lugar para llamar al sensor y que obtenga los datos.
+
+
+        // Limita el valor del UVI a 0-15 (Evita valores fuera de rango del protocolo Oregon V3)
+        #ifdef ENABLE_OREGON_V3_CLAMP
+            oregon_v3_clamp(uvi);
+        #endif
 
         //Enciende el led de referencia
         digitalWrite(LED_PIN, HIGH);
