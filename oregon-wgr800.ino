@@ -103,6 +103,9 @@ static int check_voltaje_batery = 1;
     uint8_t battery_status = 0 ;// 0 OK, 1 LOW
     float battery_voltaje = 0;
 
+// Limitador de valores de rafaga, velocidad y dirección (evita valores fuera de rango del protocolo Oregon V3)
+    #define ENABLE_OREGON_V3_CLAMP // Comenta para deshabilitar el limitador de valores
+
 // Variables del programa
     #ifdef enable_opt
         //Variables de tiempo
@@ -378,6 +381,28 @@ float readVcc() {
 
   float mv = 1125300.0f / raw;  // 1.1 V * 1023 * 1000
   return (mv / 1000.0f);
+}
+
+// ---------------------------------------
+// Limitador de valores de rafaga, velocidad y dirección (evita valores fuera de rango del protocolo Oregon V3)
+// ---------------------------------------
+void oregon_v3_clamp(float &t_avg, float &t_gust, float &t_dir) {
+    #ifdef ENABLE_OREGON_V3_CLAMP
+        if (t_avg < 0.0f)
+            t_avg = 0.0f;
+        else if (t_avg > 99.9f)
+            t_avg = 99.9f;
+
+        if (t_gust < 0.0f)
+            t_gust = 0.0f;
+        else if (t_gust > 99.9f)
+            t_gust = 99.9f;
+
+        if (t_dir < 0.0f)
+            t_dir = 0.0f;
+        else if (t_dir > 359.0f)
+            t_dir = 359.0f;
+    #endif
 }
 
 // ------------------------------------------------
@@ -661,6 +686,12 @@ void loop() {
         }
 
         //En caso de modificar el programa para añadir una funcionalidad real, este es buen lugar para llamar al sensor y que obtenga los datos.
+
+
+        // Limita los valores de rafaga, velocidad y dirección (evita valores fuera de rango del protocolo Oregon V3)
+        #ifdef ENABLE_OREGON_V3_CLAMP
+            oregon_v3_clamp(t_avg, t_gust, t_dir);
+        #endif
 
         //Enciende el led de referencia
         digitalWrite(LED_PIN, HIGH);
