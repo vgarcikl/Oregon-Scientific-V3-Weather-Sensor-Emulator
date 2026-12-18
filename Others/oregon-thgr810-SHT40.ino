@@ -63,7 +63,7 @@ static int mod_program = 1;
     #endif
 
 // Variable de los pines del emisor RF433 OOK y led
-    #define RF433_TX_PIN 6 // Pin de salida de datos hacia el emisor RF433
+    #define RF433_TX_PIN 8 // Pin de salida de datos hacia el emisor RF433
     #define RF433_VCC 5 // Pin VCC del emisor
     #define LED_PIN 3 // Pin del led que indica la emisión y errores
     #define SHT21_VCC 7 // Pin VCC del sensor
@@ -132,6 +132,9 @@ sensors_event_t humidity_sensor, temp_sensor;
         float hum_th_estable = 0.15;
         float hum_th_up = 0.3;
         float hum_th_down = -0.3;
+
+// Limitador de valores de temperatura y humedad (evita valores fuera de rango del protocolo Oregon V3)
+    #define ENABLE_OREGON_V3_CLAMP // Comenta para deshabilitar el limitador de valores de temperatura y humedad
 
 // Estado de la batería del sensor (Default)
     uint8_t battery_status = 0 ;// 0 OK, 1 LOW
@@ -369,10 +372,6 @@ uint8_t *payload_thgn801(uint8_t rcode, uint8_t pair_mode, uint8_t battery_low, 
 
     // 20..21 encodes relative humidity
     uint8_t h = (uint8_t)round(hum);
-    //Limita la humedad a 99
-    if (h > 99){
-        h = 99;
-    }
     payload[9] |= (h % 10) & 0x0F; // 0-100%
     payload[10] = ((h / 10) % 10) << 4;
     // 22 Es usado para indicar la tendencia de la humedad
@@ -451,6 +450,38 @@ float readVcc() {
   float mv = 1125300.0f / raw;  // 1.1 V * 1023 * 1000
   return (mv / 1000.0f);
 }
+
+// --------------------------------------------------------
+// Función para la limitación de valores de temperatura y humedad (Evita valores fuera de rango del protocolo Oregon V3)
+// --------------------------------------------------------
+#ifdef ENABLE_OREGON_V3_CLAMP
+    void oregon_v3_clamp(double &temp, uint8_t &trend_temp, double &hum, uint8_t &trend_hum)
+    {
+        // Limita la temperatura
+        if (temp < -99.9f)
+            temp = -99.9f;
+        else if (temp > 99.9f)
+            temp = 99.9f;
+
+        // Limita la tendencia de temperatura a 0..2
+        if (trend_temp < 0)
+            trend_temp = 0;
+        else if (trend_temp > 2)
+            trend_temp = 0;
+
+        // Limita la tendencia de humedad a 0..2
+        if (trend_hum < 0)
+            trend_hum = 0;
+        else if (trend_hum > 2)
+            trend_hum = 0;
+
+        // Limita la humedad a 0..99 %
+        if (hum < 0.0f)
+            hum = 0.0f;
+        else if (hum > 99.0f)
+            hum = 99.0f;   
+    }
+#endif
 
 // --------------------------------------------------------
 //Funciones del cálculo de tendencia de temperatura/humedad
@@ -953,7 +984,7 @@ void loop() {
         last_millis_trans = now;
     #endif
 
-        //Encargado de contar los 30m para el sync_mode "emparejamiento"
+        // Encargado de contar los 30m para el sync_mode "emparejamiento"
         switch (type_pairmode){
             case 0:
                 pair_mode = 0;
@@ -977,7 +1008,7 @@ void loop() {
                 break;
         }
         
-        //Comprueba el voltaje de la batería
+        // Comprueba el voltaje de la batería
         if (check_voltaje_batery){
             battery_voltaje = readVcc() + vol_calibrate;
             if (battery_voltaje > vol_low){
@@ -1013,11 +1044,16 @@ void loop() {
         #endif
         digitalWrite(SHT21_VCC, LOW);
 
-        //Calcula la tendencia de temperatura/Humedad
+        // Calcula la tendencia de temperatura/Humedad
         if (calculate_trends == 1){
             cal_trend(temp_history, temp_index, trend_temp, temp_full_buffer, temp_th_estable, temp_th_up, temp_th_down, temp, V3_TX_INTERVAL_SECS);
             cal_trend(hum_history, hum_index, trend_hum, hum_full_buffer, hum_th_estable, hum_th_up, hum_th_down, hum, V3_TX_INTERVAL_SECS);
         }
+
+        // Limits the temperature and humidity values to the valid range for Oregon V3 protocol
+        #ifdef ENABLE_OREGON_V3_CLAMP
+            oregon_v3_clamp(temp, trend_temp, hum, trend_hum);
+        #endif
         
         //Enciende el led de referencia
         digitalWrite(LED_PIN, HIGH);
