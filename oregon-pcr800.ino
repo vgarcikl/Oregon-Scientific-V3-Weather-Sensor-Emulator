@@ -105,6 +105,9 @@ static int check_voltaje_batery = 1;
     uint8_t battery_status = 0 ;// 0 OK, 1 LOW
     float battery_voltaje = 0;
 
+// Limitador de valores de p_total y p_hourly (evita valores fuera de rango del protocolo Oregon V3)
+    #define ENABLE_OREGON_V3_CLAMP // Comenta para deshabilitar el limitador de valores de p_total y p_hourly
+
 // Variables del programa
     #ifdef enable_opt
         //Variables de tiempo
@@ -389,6 +392,23 @@ float readVcc() {
   return (mv / 1000.0f);
 }
 
+// --------------------------------------------------------
+// Función para la limitación de valores de temperatura y humedad (Evita valores fuera de rango del protocolo Oregon V3)
+// --------------------------------------------------------
+void oregon_v3_clamp(float &p_total, float &p_hourly){
+    #ifdef ENABLE_OREGON_V3_CLAMP
+        if (p_total < 0.0f)
+            p_total = 0.0f;
+        else if (p_total > 999.999f)
+            p_total = 999.999f;
+
+        if (p_hourly < 0.0f)
+            p_hourly = 0.0f;
+        else if (p_hourly > 99.99f)
+            p_hourly = 99.99f;
+    #endif
+}
+
 // ------------------------------------------------
 // Funciones de optimización de consumo de energía con el oscilador de 32Khz
 // ------------------------------------------------
@@ -669,7 +689,12 @@ void loop() {
             }
         }
 
-        //En caso de modificar el programa para añadir una funcionalidad real, este es buen lugar para llamar al sensor y que obtenga los datos.
+        //En caso de modificar el programa para añadir una funcionalidad real, este es buen lugar para llamar al sensor y que obtenga los datos. Aquí tambien se debe de implementar el cambio de p_total cuando es mayor a 999.999, para que pase a 0 y siga contando. (No he comprobado si el sensor original hace esto, pero es lo más lógico)
+
+        //Limita los valores de p_total y p_hourly para que no se salgan del rango del protocolo Oregon V3
+        #ifdef ENABLE_OREGON_V3_CLAMP
+            oregon_v3_clamp(p_total, p_hourly);
+        #endif
 
         //Enciende el led de referencia
         digitalWrite(LED_PIN, HIGH);
