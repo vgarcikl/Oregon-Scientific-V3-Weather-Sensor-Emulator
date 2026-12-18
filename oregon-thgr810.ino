@@ -99,9 +99,10 @@ static int check_voltaje_batery = 1;
     double temp = 25;
     double hum = 50;
 
-// Variables de tendencia de temperatura/humedad
+// Tendencia de temperatura/humedad
     //Se usa para emular la tendencia de temperatura que aparece en las estaciones receptoras
     uint8_t calculate_trends = 1 ; // 0 Desactivado, 1 activado
+    // Varables para el algoritmo de tendencia de temperatura/humedad
     #define num_samples 12 // Número de muestras para el algoritmo
     uint8_t trend_temp = 0; // Tendencia de temperatura: 0 estable, 1 ascendente, 2 descendente (Default)
     uint8_t trend_hum = 0; // Tendencia de humedad: 0 estable, 1 ascendente, 2 descendente (Default)
@@ -116,7 +117,7 @@ static int check_voltaje_batery = 1;
     #define TREND_UP       1
     #define TREND_DOWN     2
 
-    //Variables para modificar el algoritmo
+    //Variables para modificar el comportamiento del algoritmo
         float temp_th_estable = 0.05;
         float temp_th_up = 0.08;
         float temp_th_down = -0.08;
@@ -124,6 +125,9 @@ static int check_voltaje_batery = 1;
         float hum_th_estable = 0.15;
         float hum_th_up = 0.3;
         float hum_th_down = -0.3;
+
+// Limitador de valores de temperatura y humedad (evita valores fuera de rango del protocolo Oregon V3)
+    #define ENABLE_OREGON_V3_CLAMP // Comenta para deshabilitar el limitador de valores de temperatura y humedad
 
 // Estado de la batería del sensor (Default)
     uint8_t battery_status = 0 ;// 0 OK, 1 LOW
@@ -332,7 +336,7 @@ uint8_t *payload_thgn801(uint8_t rcode, uint8_t pair_mode, uint8_t battery_low, 
   
     // nibble 13..14 is rolling code, changes on sensor reset (16 bits LSD) 
     payload[6] = rcode;
-  
+
     // nibble 15 Es el encargado de indicar:
         // 0x00 --> Indica Batería OK, sync deshabilitado, temperatura estable
         // 0x10 --> Indica Batería OK, sync deshabilitado, temperatura ascendente
@@ -357,14 +361,10 @@ uint8_t *payload_thgn801(uint8_t rcode, uint8_t pair_mode, uint8_t battery_low, 
     t10 = abs(tempC * 10.001);  // .001 required to fix rounding issues
     payload[7] |= ((t10 % 10) & 0x0F);
     payload[8] = ((t10 / 10) % 10) << 4 | ((t10 / 100) & 0x0F);
-    payload[9] = (tempC < 0.0) ? 0x80 : 0; // nibble 19 encodes temperature sign (0x80 => neg.)    
+    payload[9] = (tempC < 0.0) ? 0x80 : 0; // nibble 19 encodes temperature sign (0x80 => neg.)
 
     // 20..21 encodes relative humidity
     uint8_t h = (uint8_t)round(hum);
-    //Limita la humedad a 99
-    if (h > 99){
-        h = 99;
-    }
     payload[9] |= (h % 10) & 0x0F; // 0-100%
     payload[10] = ((h / 10) % 10) << 4;
     // 22 Es usado para indicar la tendencia de la humedad
@@ -442,6 +442,38 @@ float readVcc() {
 
   float mv = 1125300.0f / raw;  // 1.1 V * 1023 * 1000
   return (mv / 1000.0f);
+}
+
+// --------------------------------------------------------
+// Función para la limitación de valores de temperatura y humedad (Evita valores fuera de rango del protocolo Oregon V3)
+// --------------------------------------------------------
+void oregon_v3_clamp(double &temp, uint8_t &trend_temp, double &hum, uint8_t &trend_hum)
+{
+    #ifdef ENABLE_OREGON_V3_CLAMP
+        // Limita la temperatura
+        if (temp < -99.9f)
+            temp = -99.9f;
+        else if (temp > 99.9f)
+            temp = 99.9f;
+
+        // Limita la tendencia de temperatura a 0..2
+        if (trend_temp < 0)
+            trend_temp = 0;
+        else if (trend_temp > 2)
+            trend_temp = 0;
+
+        // Limita la tendencia de humedad a 0..2
+        if (trend_hum < 0)
+            trend_hum = 0;
+        else if (trend_hum > 2)
+            trend_hum = 0;
+
+        // Limita la humedad a 0..99 %
+        if (hum < 0.0f)
+            hum = 0.0f;
+        else if (hum > 99.0f)
+            hum = 99.0f;
+    #endif
 }
 
 // --------------------------------------------------------
@@ -944,7 +976,7 @@ void loop() {
         last_millis_trans = now;
     #endif
 
-        //Encargado de contar los 30m para el sync_mode "emparejamiento"
+        // Encargado de contar los 30m para el sync_mode "emparejamiento"
         switch (type_pairmode){
             case 0:
                 pair_mode = 0;
@@ -968,7 +1000,7 @@ void loop() {
                 break;
         }
         
-        //Comprueba el voltaje de la batería
+        // Comprueba el voltaje de la batería
         if (check_voltaje_batery){
             battery_voltaje = readVcc() + vol_calibrate;
             if (battery_voltaje > vol_low){
@@ -978,13 +1010,18 @@ void loop() {
             }
         }
 
-        //En caso de modificar el programa para añadir una funcionalidad real, este es buen lugar para llamar al sensor y que obtenga los datos.
+        // En caso de modificar el programa para añadir una funcionalidad real, este es buen lugar para llamar al sensor y que obtenga los datos.
 
-        //Calcula la tendencia de temperatura/Humedad
+        // Calcula la tendencia de temperatura/Humedad
         if (calculate_trends == 1){
             cal_trend(temp_history, temp_index, trend_temp, temp_full_buffer, temp_th_estable, temp_th_up, temp_th_down, temp, V3_TX_INTERVAL_SECS);
             cal_trend(hum_history, hum_index, trend_hum, hum_full_buffer, hum_th_estable, hum_th_up, hum_th_down, hum, V3_TX_INTERVAL_SECS);
         }
+
+        // Limits the temperature and humidity values to the valid range for Oregon V3 protocol
+        #ifdef ENABLE_OREGON_V3_CLAMP
+            oregon_v3_clamp(temp, trend_temp, hum, trend_hum);
+        #endif
 
         //Enciende el led de referencia
         digitalWrite(LED_PIN, HIGH);
