@@ -393,7 +393,7 @@ float readVcc() {
 }
 
 // --------------------------------------------------------
-// Función para la limitación de valores de temperatura y humedad (Evita valores fuera de rango del protocolo Oregon V3)
+// Función para la limitación de valores de p_total y p_hourly (Evita valores fuera de rango del protocolo Oregon V3)
 // --------------------------------------------------------
 void oregon_v3_clamp(float &p_total, float &p_hourly){
     #ifdef ENABLE_OREGON_V3_CLAMP
